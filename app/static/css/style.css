@@ -1,0 +1,30 @@
+body { background: #f6f7fb; }
+.card { border: 0; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+
+/* ---- Galería ---- */
+.foto-thumb { aspect-ratio: 1/1; overflow: hidden; border-radius: .5rem; background: #e9ecef; }
+.foto-thumb img { width: 100%; height: 100%; object-fit: cover; cursor: zoom-in; transition: transform .2s; }
+.foto-thumb img:hover { transform: scale(1.05); }
+
+/* ---- Tarjeta de fidelidad ---- */
+.loyalty-card { background: linear-gradient(135deg, #5b2a86, #7a4dd8 55%, #e0538f); color: #fff;
+  border-radius: 1.25rem; padding: 1.5rem; box-shadow: 0 8px 24px rgba(91,42,134,.35); }
+.lc-title { font-size: 1.4rem; font-weight: 700; letter-spacing: .5px; }
+.lc-sub { opacity: .85; font-size: .9rem; }
+.lc-count { font-size: 2.2rem; font-weight: 700; line-height: 1; }
+.lc-count small { font-size: 1rem; opacity: .8; }
+.stamps { display: flex; justify-content: space-between; gap: .5rem; margin: 1.75rem 0 1.25rem; }
+.stamp { position: relative; flex: 1; aspect-ratio: 1/1; max-width: 76px; border-radius: 50%;
+  border: 2px dashed rgba(255,255,255,.65); background: rgba(255,255,255,.12); color: #fff;
+  font-size: 1.3rem; font-weight: 700; cursor: pointer; transition: transform .15s, background .2s; }
+.stamp:hover { transform: translateY(-3px) scale(1.05); }
+.stamp.on { background: #ffd34d; border: 2px solid #fff; color: #5b2a86; animation: pop .45s ease; }
+.stamp.sel { outline: 3px solid #fff; outline-offset: 3px; }
+.stamp-gift { position: absolute; bottom: -12px; right: -8px; font-size: 1.15rem; background: #fff; border-radius: 50%;
+  width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 6px rgba(0,0,0,.25); }
+.stamp.has-prize.bloqueado .stamp-gift { filter: grayscale(1); opacity: .7; }
+.stamp.has-prize.disponible .stamp-gift { animation: pulse 1.4s infinite; }
+.stamp.has-prize.canjeado .stamp-gift { background: #d1f7d9; }
+.stamp-info { background: rgba(255,255,255,.16); border-radius: .75rem; padding: .9rem 1rem; min-height: 64px; font-size: .95rem; }
+@keyframes pop { 0% { transform: scale(.6); } 70% { transform: scale(1.12); } 100% { transform: scale(1); } }
+@keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.22); } }

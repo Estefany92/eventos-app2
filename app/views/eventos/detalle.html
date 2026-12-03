@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}{{ evento.nombre }}{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-start mb-3">
+  <div><h3 class="mb-0">{{ evento.nombre }}</h3>
+    <span class="text-muted">{{ evento.fecha.strftime('%d/%m/%Y %H:%M') }} · {{ evento.lugar }} · Cliente: {{ evento.cliente.nombre }}</span></div>
+  <span class="badge bg-{{ estado_color(evento.estado) }} fs-6">{{ evento.estado }}</span>
+</div>
+{% if evento.notas %}<p>{{ evento.notas }}</p>{% endif %}
+<div class="card mb-3"><table class="table mb-0">
+  <thead><tr><th>Producto</th><th>Tipo</th><th>Cant.</th><th>P. unitario</th><th>Subtotal</th></tr></thead>
+  <tbody>{% for i in evento.items %}
+    <tr><td>{{ i.producto.nombre }}</td><td>{{ i.producto.tipo }}</td><td>{{ i.cantidad }}</td>
+      <td>${{ '%.2f'|format(i.precio_unitario) }}</td><td>${{ '%.2f'|format(i.subtotal) }}</td></tr>{% endfor %}
+  </tbody>
+  <tfoot><tr><th colspan="4" class="text-end">Total</th><th>${{ '%.2f'|format(evento.total) }}</th></tr></tfoot>
+</table></div>
+
+{% if current_user.es_admin %}
+<form method="post" action="{{ url_for('eventos.cambiar_estado', id=evento.id) }}" class="d-flex gap-2 mb-3" style="max-width:380px">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <select name="estado" class="form-select">{% for e in estados %}<option {{ 'selected' if e==evento.estado }}>{{ e }}</option>{% endfor %}</select>
+  <button class="btn btn-outline-primary">Cambiar estado</button>
+</form>{% endif %}
+
+{# ---------- Galería ---------- #}
+<div class="card mb-3"><div class="card-body">
+  <h5>📸 Fotos del evento <span class="badge bg-secondary">{{ evento.fotos|length }}</span></h5>
+
+  {% if not evento.terminado %}
+    <p class="text-muted mb-0">Las fotos estarán disponibles cuando el evento se marque como <strong>realizado</strong>.</p>
+  {% else %}
+    {% if current_user.es_admin %}
+    <form method="post" action="{{ url_for('fotos.subir', evento_id=evento.id) }}" enctype="multipart/form-data" class="row g-2 align-items-end mb-3">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="col-md-5"><label class="form-label small">Fotos (JPG, PNG, WEBP, GIF · máx. 10 MB c/u)</label>
+        <input type="file" name="fotos" class="form-control" accept="image/jpeg,image/png,image/webp,image/gif" multiple required></div>
+      <div class="col-md-5"><label class="form-label small">Descripción (opcional)</label>
+        <input name="descripcion" maxlength="200" class="form-control"></div>
+      <div class="col-md-2"><button class="btn btn-primary w-100">Subir</button></div>
+    </form>
+    {% endif %}
+
+    {% if evento.fotos %}
+    <div class="row g-2">
+      {% for f in evento.fotos %}
+      <div class="col-6 col-md-3">
+        <div class="foto-thumb">
+          <img src="{{ url_for('fotos.ver', evento_id=evento.id, foto_id=f.id) }}" alt="{{ f.descripcion or f.nombre_original }}"
+               loading="lazy" role="button" data-bs-toggle="modal" data-bs-target="#visor"
+               data-src="{{ url_for('fotos.ver', evento_id=evento.id, foto_id=f.id) }}"
+               data-desc="{{ f.descripcion or '' }}"
+               data-dl="{{ url_for('fotos.ver', evento_id=evento.id, foto_id=f.id, descargar=1) }}">
+        </div>
+        {% if current_user.es_admin %}
+        <form method="post" action="{{ url_for('fotos.eliminar', evento_id=evento.id, foto_id=f.id) }}"
+              onsubmit="return confirm('¿Eliminar esta foto?')" class="mt-1">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn-sm btn-outline-danger w-100">Eliminar</button></form>{% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+      <p class="text-muted mb-0">{{ 'Aún no has subido fotos de este evento.' if current_user.es_admin else 'Pronto subiremos las fotos de tu evento. 📷' }}</p>
+    {% endif %}
+  {% endif %}
+</div></div>
+
+<div class="modal fade" id="visor" tabindex="-1"><div class="modal-dialog modal-lg modal-dialog-centered"><div class="modal-content">
+  <div class="modal-body text-center"><img id="visor-img" class="img-fluid" alt="">
+    <p id="visor-desc" class="mt-2 text-muted"></p>
+    <a id="visor-dl" class="btn btn-sm btn-outline-primary" href="#">⬇ Descargar</a></div>
+</div></div></div>
+<script>
+document.getElementById('visor').addEventListener('show.bs.modal', e => {
+  const d = e.relatedTarget.dataset;
+  document.getElementById('visor-img').src = d.src;
+  document.getElementById('visor-desc').textContent = d.desc;
+  document.getElementById('visor-dl').href = d.dl;
+});
+</script>
+
+{% if evento.puede_editar(current_user) %}<a class="btn btn-primary" href="{{ url_for('eventos.editar', id=evento.id) }}">Editar</a>{% endif %}
+<a class="btn btn-link" href="{{ url_for('eventos.listar') }}">Volver</a>
+{% endblock %}

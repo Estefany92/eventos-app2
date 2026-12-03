@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Fidelidad{% endblock %}
+{% block content %}
+<h3 class="mb-3">⭐ Fidelidad de clientes</h3>
+<div class="card"><table class="table mb-0 align-middle">
+  <thead><tr><th>Cliente</th><th>Eventos realizados</th><th style="width:30%">Tarjeta actual</th><th>Premios por canjear</th><th></th></tr></thead>
+  <tbody>
+  {% for t in filas %}
+    <tr>
+      <td>{{ t.cliente.nombre }} <small class="text-muted">({{ t.cliente.username }})</small></td>
+      <td><strong>{{ t.total }}</strong></td>
+      <td><div class="progress" style="height:10px"><div class="progress-bar bg-warning" style="width: {{ t.sellos / t.meta * 100 }}%"></div></div>
+          <small class="text-muted">Tarjeta #{{ t.ciclo }} · {{ t.sellos }}/{{ t.meta }} sellos</small></td>
+      <td>{% if t.pendientes %}<span class="badge bg-success">🎁 {{ t.pendientes|length }}</span>{% else %}<span class="text-muted">—</span>{% endif %}</td>
+      <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{{ url_for('fidelidad.ver_cliente', id=t.cliente.id) }}">Ver tarjeta</a></td>
+    </tr>
+  {% else %}<tr><td colspan="5" class="text-center text-muted py-4">Aún no hay clientes registrados.</td></tr>{% endfor %}
+  </tbody></table></div>
+<p class="text-muted small mt-2">Cada evento marcado como <strong>realizado</strong> suma un sello. Premios: 2 sellos, 4 sellos y 5 sellos.</p>
+{% endblock %}

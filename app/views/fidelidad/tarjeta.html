@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}Tarjeta de fidelidad{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h3 class="mb-0">⭐ Tarjeta de fidelidad{% if admin_view %} · {{ t.cliente.nombre }}{% endif %}</h3>
+  {% if admin_view %}<a class="btn btn-link" href="{{ url_for('fidelidad.index') }}">← Todos los clientes</a>{% endif %}
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="loyalty-card">
+      <div class="d-flex justify-content-between align-items-start">
+        <div><div class="lc-title">Club de Eventos</div>
+          <div class="lc-sub">{{ t.cliente.nombre }} · Tarjeta #{{ t.ciclo }}</div></div>
+        <div class="lc-count">{{ t.sellos }}<small>/{{ t.meta }}</small></div>
+      </div>
+
+      <div class="stamps">
+        {% for s in t.stamps %}
+        <button type="button" class="stamp {{ 'on' if s.evento }} {{ 'has-prize' if s.premio }} {{ s.estado or '' }}"
+                data-n="{{ s.n }}"
+                data-evento="{{ s.evento.nombre if s.evento else '' }}"
+                data-fecha="{{ s.evento.fecha.strftime('%d/%m/%Y') if s.evento else '' }}"
+                data-icono="{{ s.premio.icono if s.premio else '' }}"
+                data-titulo="{{ s.premio.titulo if s.premio else '' }}"
+                data-detalle="{{ s.premio.detalle if s.premio else '' }}"
+                data-estado="{{ s.estado or '' }}">
+          <span class="stamp-main">{{ '✔' if s.evento else s.n }}</span>
+          {% if s.premio %}<span class="stamp-gift">{{ s.premio.icono }}</span>{% endif %}
+        </button>
+        {% endfor %}
+      </div>
+
+      <div id="stamp-info" class="stamp-info">👆 Toca un sello para ver su detalle.</div>
+    </div>
+
+    {% if t.completa %}
+    <div class="alert alert-success mt-3 mb-0">🎉 <strong>¡Tarjeta completa!</strong> Tu siguiente evento realizado iniciará una nueva tarjeta.</div>
+    {% elif t.faltan %}
+    <p class="mt-3 mb-0 text-muted">Te {{ 'faltan' if t.faltan != 1 else 'falta' }} <strong>{{ t.faltan }}</strong> evento(s) para completar esta tarjeta.</p>
+    {% endif %}
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card mb-3"><div class="card-body">
+      <h5>🎁 Premios por canjear</h5>
+      {% for p in t.pendientes %}
+        <div class="d-flex justify-content-between align-items-center border-bottom py-2">
+          <div>{{ p.icono }} <strong>{{ p.titulo }}</strong><br><small class="text-muted">{{ p.detalle }} · Tarjeta #{{ p.ciclo + 1 }}</small></div>
+          {% if admin_view %}
+          <form method="post" action="{{ url_for('fidelidad.canjear') }}" onsubmit="return confirm('¿Marcar este premio como entregado?')">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="cliente_id" value="{{ t.cliente.id }}">
+            <input type="hidden" name="ciclo" value="{{ p.ciclo }}">
+            <input type="hidden" name="nivel" value="{{ p.nivel }}">
+            <button class="btn btn-sm btn-success">Canjear</button></form>
+          {% else %}<span class="badge bg-success">Disponible</span>{% endif %}
+        </div>
+      {% else %}<p class="text-muted mb-0">Ninguno por ahora. ¡Sigue sumando sellos!</p>{% endfor %}
+      {% if not admin_view and t.pendientes %}<small class="text-muted d-block mt-2">Indícale a tu asesor qué premio quieres usar en tu próximo evento.</small>{% endif %}
+    </div></div>
+
+    <div class="card"><div class="card-body">
+      <h5>Historial de canjes</h5>
+      {% for c in t.canjes %}
+        <div class="small border-bottom py-1">{{ c.canjeado_en.strftime('%d/%m/%Y') }} · Premio de {{ c.nivel }} sellos (tarjeta #{{ c.ciclo + 1 }}){% if c.nota %} · {{ c.nota }}{% endif %}</div>
+      {% else %}<p class="text-muted small mb-0">Sin canjes todavía.</p>{% endfor %}
+    </div></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  const info = document.getElementById('stamp-info');
+  const etiquetas = {bloqueado: '🔒 Bloqueado', disponible: '✅ Disponible', canjeado: '✔ Canjeado'};
+  document.querySelectorAll('.stamp').forEach(btn => btn.addEventListener('click', () => {
+    document.querySelectorAll('.stamp').forEach(b => b.classList.remove('sel'));
+    btn.classList.add('sel');
+    const d = btn.dataset;
+    info.replaceChildren();                       // textContent => sin riesgo de XSS
+    const l1 = document.createElement('div');
+    const b1 = document.createElement('strong');
+    b1.textContent = 'Sello ' + d.n + ': ';
+    l1.append(b1, d.evento ? d.evento + ' (' + d.fecha + ')' : 'aún no conseguido');
+    info.append(l1);
+    if (d.titulo) {
+      const l2 = document.createElement('div');
+      l2.className = 'mt-2';
+      const b2 = document.createElement('strong');
+      b2.textContent = d.icono + ' ' + d.titulo;
+      const l3 = document.createElement('div');
+      l3.textContent = d.detalle;
+      const badge = document.createElement('span');
+      badge.className = 'badge bg-light text-dark mt-1';
+      badge.textContent = etiquetas[d.estado] || '';
+      l2.append(b2, l3, badge);
+      info.append(l2);
+    }
+  }));
+})();
+</script>
+{% endblock %}
